@@ -32,3 +32,14 @@ Session 3: Implemented the Teller-Customer synchronization handshake. This was t
 
 **Plan for this session:**
 Establish queue for idle tellers, and block customers from proceeding until a teller is available. Implement the full sequence of the teller-customer conversation using semaphores.
+
+---
+
+**Date:** 17 April 2026  
+**Time:** 3:00 PM
+
+**Thoughts so far:**
+Session 4: Added shared resource constraints for the Safe and Manager. The safe allows at most 2 tellers inside at a time (Semaphore(2)), and the manager allows only 1 teller interaction at a time (Semaphore(1)). Using random sleep timings per the instructions — manager interaction is 5-30ms, safe transaction is 10-50ms. The teller now has three print lines for each shared resource: going to, inside/interacting, and done. Almost there — just need to polish output formatting.
+
+**Plan for this session:**
+Include Manager (1 at a time) and Safe (2 at a time) semaphores for Tellers with correct random sleep durations.

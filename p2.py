@@ -8,6 +8,10 @@ NUM_TELLERS = 3
 
 bank_open = threading.Event()
 bank_door_sem = threading.Semaphore(2)
+
+safe_sem = threading.Semaphore(2)
+manager_sem = threading.Semaphore(1)
+
 idle_tellers = queue.Queue()
 
 customers_served = 0
@@ -41,11 +45,27 @@ def teller_thread(t_id):
                 break
 
         c_id = t.c_id
+
         print(f"Teller {t_id} [Customer {c_id}]: asks for transaction")
         t.teller_asks.release()
 
         t.customer_gives.acquire()
-        # TODO: add manager and safe logic here
+
+        if t.transaction == "Withdraw":
+            print(f"Teller {t_id}: is going to the manager")
+            manager_sem.acquire()
+            print(f"Teller {t_id}: is getting manager permission")
+            time.sleep(random.uniform(0.005, 0.030))
+            manager_sem.release()
+            print(f"Teller {t_id}: is done with the manager")
+
+        print(f"Teller {t_id}: is going to the safe")
+        safe_sem.acquire()
+        print(f"Teller {t_id}: is in the safe")
+        time.sleep(random.uniform(0.010, 0.050))
+        safe_sem.release()
+        print(f"Teller {t_id}: is done with the safe")
+
         print(f"Teller {t_id} [Customer {c_id}]: informs transaction is done")
         t.teller_completes.release()
         t.customer_leaves.acquire()
@@ -92,6 +112,7 @@ def customer_thread(c_id):
 
 def main():
     threads = []
+
     for i in range(NUM_TELLERS):
         th = threading.Thread(target=teller_thread, args=(i,))
         threads.append(th)
