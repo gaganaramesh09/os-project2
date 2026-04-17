@@ -7,11 +7,12 @@ NUM_CUSTOMERS = 50
 NUM_TELLERS = 3
 
 bank_open = threading.Event()
-bank_door_sem = threading.Semaphore(2)
 
+bank_door_sem = threading.Semaphore(2)
 safe_sem = threading.Semaphore(2)
 manager_sem = threading.Semaphore(1)
 
+# A thread-safe queue holding IDs of tellers that are available
 idle_tellers = queue.Queue()
 
 customers_served = 0
@@ -32,25 +33,30 @@ tellers = [TellerData() for _ in range(NUM_TELLERS)]
 def teller_thread(t_id):
     global customers_served
     t = tellers[t_id]
-
+    
     bank_open.wait()
     print(f"Teller {t_id}: is ready to serve")
-
+    
     while True:
         idle_tellers.put(t_id)
+        
+        # 2. Wait for a customer to approach
         t.customer_approached.acquire()
-
+        
         with customers_served_lock:
             if customers_served >= NUM_CUSTOMERS:
                 break
-
+                
         c_id = t.c_id
-
+        
+        # 3. When signaled by customer, asks for the transaction
         print(f"Teller {t_id} [Customer {c_id}]: asks for transaction")
         t.teller_asks.release()
-
+        
+        # 4. Wait until customer gives transaction
         t.customer_gives.acquire()
-
+        
+        # 5. If Withdraw, go to manager
         if t.transaction == "Withdraw":
             print(f"Teller {t_id}: is going to the manager")
             manager_sem.acquire()
@@ -58,53 +64,74 @@ def teller_thread(t_id):
             time.sleep(random.uniform(0.005, 0.030))
             manager_sem.release()
             print(f"Teller {t_id}: is done with the manager")
-
+            
+        # 6. Go to the safe
         print(f"Teller {t_id}: is going to the safe")
         safe_sem.acquire()
+        # 7. In the safe, physically perform transaction
         print(f"Teller {t_id}: is in the safe")
         time.sleep(random.uniform(0.010, 0.050))
         safe_sem.release()
         print(f"Teller {t_id}: is done with the safe")
-
+        
+        # 8. Go back and inform customer the transaction is done
         print(f"Teller {t_id} [Customer {c_id}]: informs transaction is done")
         t.teller_completes.release()
+        
+        # 9. Wait for customer to leave teller
         t.customer_leaves.acquire()
-
+        
 def customer_thread(c_id):
     global customers_served
+    
+    # 1. Customer decides transaction
     transaction = random.choice(["Deposit", "Withdraw"])
+    
+    # 2. wait between 0 - 100ms
     time.sleep(random.uniform(0, 0.100))
-
+    
+    # 3. Enter the bank
     print(f"Customer {c_id}: is going to the bank")
     bank_door_sem.acquire()
     print(f"Customer {c_id}: enters the bank")
+    
+    # 4. Get in line
     print(f"Customer {c_id}: gets in line")
-
+    
+    # If no tellers ready, wait until called. Otherwise immediately go to ready teller
     if idle_tellers.empty():
         print(f"Customer {c_id}: waits until called")
-
+    
     t_id = idle_tellers.get()
+    
     t = tellers[t_id]
     t.c_id = c_id
-
+    
+    # 5. Introduce itself
     print(f"Customer {c_id} [Teller {t_id}]: gives its id to teller")
     t.customer_approached.release()
-
+    
+    # 6. Wait for teller to ask
     t.teller_asks.acquire()
+    
+    # 7. Tell teller the transaction
     print(f"Customer {c_id} [Teller {t_id}]: gives {transaction} transaction")
     t.transaction = transaction
     t.customer_gives.release()
-
+    
+    # 8. Wait for teller to complete
     t.teller_completes.acquire()
     print(f"Customer {c_id} [Teller {t_id}]: leaves the teller")
     t.customer_leaves.release()
-
+    
+    # 9. Leave bank
     print(f"Customer {c_id}: is leaving the bank")
     bank_door_sem.release()
-
+    
     with customers_served_lock:
         customers_served += 1
         if customers_served >= NUM_CUSTOMERS:
+            # Wake up any blocked tellers to exit gracefully
             for _ in range(NUM_TELLERS + 5):
                 idle_tellers.put(-1)
             for t_idx in range(NUM_TELLERS):
@@ -112,22 +139,22 @@ def customer_thread(c_id):
 
 def main():
     threads = []
-
+    
     for i in range(NUM_TELLERS):
         th = threading.Thread(target=teller_thread, args=(i,))
         threads.append(th)
         th.start()
-
+        
     bank_open.set()
-
+    
     for i in range(NUM_CUSTOMERS):
         th = threading.Thread(target=customer_thread, args=(i,))
         threads.append(th)
         th.start()
-
+        
     for th in threads:
         th.join()
-
+        
     print("The bank is now closed")
 
 if __name__ == "__main__":

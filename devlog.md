@@ -43,3 +43,14 @@ Session 4: Added shared resource constraints for the Safe and Manager. The safe 
 
 **Plan for this session:**
 Include Manager (1 at a time) and Safe (2 at a time) semaphores for Tellers with correct random sleep durations.
+
+---
+
+**Date:** 17 April 2026  
+**Time:** 4:00 PM
+
+**Thoughts so far:**
+Session 5: Polished output formatting strings to exact prompt specifications. Made sure tellers wake up and exit gracefully when all 50 customers have been served. I added comments throughout the code explaining each step of the teller and customer workflows. The simulation runs perfectly without deadlocks across multiple test runs. Ready to submit.
+
+**Plan for this session:**
+Finalize code. Ensure string output strictly matches `THREAD_TYPE ID [THREAD_TYPE ID]: MSG` format. Check edge-case thread deadlocks at simulation close. Add code comments.
