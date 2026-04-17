@@ -21,3 +21,14 @@ Session 2: Added door capacity limitation and entry sleep randomizations. The ba
 
 **Plan for this session:**
 Limit bank entry to 2 customers concurrently using semaphores. Add random wait durations before customers enter the bank.
+
+---
+
+**Date:** 17 April 2026  
+**Time:** 2:00 PM
+
+**Thoughts so far:**
+Session 3: Implemented the Teller-Customer synchronization handshake. This was the most complex part so far. I created a TellerData class that holds per-teller semaphores for each step of the interaction (customer_approached, teller_asks, customer_gives, teller_completes, customer_leaves). Customers pick an idle teller from a thread-safe queue. The interaction flows well now — no deadlocks so far with 50 customers.
+
+**Plan for this session:**
+Establish queue for idle tellers, and block customers from proceeding until a teller is available. Implement the full sequence of the teller-customer conversation using semaphores.
